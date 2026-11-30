@@ -232,7 +232,7 @@ def text_to_speech(text):
     clean_text = re.sub(r'\s+', ' ', clean_text).strip()
 
     # Limit to ~400 characters per response to conserve free tier quota
-    spoken_text = clean_text[:5500]
+    spoken_text = clean_text[:7500]
 
     # 1. Try ElevenLabs First
     if eleven_client and ELEVENLABS_API_KEY:
