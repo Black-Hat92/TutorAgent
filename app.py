@@ -35,9 +35,8 @@ def get_subjects():
         dirs = ["General_Study"]
     return dirs
 
-@st.cache_data(show_spinner="Indexing all chapters and textbooks...")
+@st.cache_data(show_spinner="📖 Indexing textbook and chapters...")
 def load_all_course_files(subject):
-    """Loads all PDF files into a dictionary: {filename: text}"""
     folder = BASE_NOTES_DIR if subject == "Main Notes" else os.path.join(BASE_NOTES_DIR, subject)
     docs = {}
     
@@ -48,12 +47,14 @@ def load_all_course_files(subject):
             if file.endswith(".pdf"):
                 try:
                     reader = PdfReader(p)
-                    # Read up to 80 pages per file
-                    total_pages = min(len(reader.pages), 80)
+                    # Read up to 500 pages (covers full textbooks)
+                    total_pages = min(len(reader.pages), 500)
+                    
                     for i in range(total_pages):
                         page_text = reader.pages[i].extract_text()
                         if page_text:
-                            text += f"\n[File: {file} - Page {i+1}]\n" + page_text
+                            # Tag the page number clearly so we can locate chapters
+                            text += f"\n[Page {i+1}]\n" + page_text
                 except Exception as e:
                     print(f"Error reading {file}: {e}")
             elif file.endswith(".txt"):
@@ -67,47 +68,56 @@ def load_all_course_files(subject):
 import re
 
 def get_relevant_content(docs_dict, user_message):
-    """
-    Dynamically finds ANY chapter (1, 2, 3... 9, 10, etc.) in the user's message 
-    and matches it directly to the corresponding PDF file!
-    """
     targeted_content = ""
     msg = user_message.lower()
 
-    # 1. Dynamically extract the chapter number requested (e.g., 'chapter 9', 'ch 9', 'chapter9')
+    # 1. Extract requested chapter number (e.g. "chapter 2", "ch 4")
     match = re.search(r'\b(?:chapter|ch)\s*(\d+)\b', msg)
-    
-    if match:
-        requested_num = match.group(1)  # e.g., "9"
-        
-        # Search all loaded files for this exact chapter number
+    requested_num = match.group(1) if match else None
+
+    # --- STRATEGY 1: Search for separate chapter files ---
+    if requested_num:
         for filename, content in docs_dict.items():
             fname_clean = filename.lower().replace("_", " ").replace("-", " ")
-            
-            # Checks for "chapter 9", "ch 9", or "chapter 09"
             if re.search(rf'\b(?:chapter|ch)\s*0*{requested_num}\b', fname_clean):
-                targeted_content += f"\n=== ACTIVE MATERIAL: {filename} ===\n" + content[:14000]
+                targeted_content += f"\n=== FROM FILE: {filename} ===\n" + content[:14000]
 
-    # 2. If user mentioned a topic keyword (like "internal control", "risk", "governance")
-    if not targeted_content:
+    # --- STRATEGY 2: If inside a single large textbook (like Schwalbe) ---
+    if requested_num and not targeted_content:
         for filename, content in docs_dict.items():
-            fname_clean = filename.lower()
-            # If any word from the filename matches what the user typed
-            for word in msg.split():
-                if len(word) > 3 and word in fname_clean and "chapter" in fname_clean:
-                    targeted_content += f"\n=== TOPIC MATCH: {filename} ===\n" + content[:8000]
+            # Look for chapter headings inside the text (e.g. "Chapter 2", "Chapter Two")
+            # We search for the pattern "Chapter 2" surrounded by line breaks or spaces
+            pattern = rf'(?i)(?:chapter\s+{requested_num}\b[:\s\-–—]+[^\n]+)'
+            matches = list(re.finditer(pattern, content))
+            
+            if matches:
+                # Pick the match that appears after page 20 (skips Table of Contents)
+                chosen_match = matches[-1] if len(matches) > 1 else matches[0]
+                start_pos = chosen_match.start()
+                
+                # Grab 15,000 characters from where that chapter begins!
+                chapter_text = content[start_pos : start_pos + 16000]
+                targeted_content += f"\n=== CHAPTER {requested_num} FROM {filename} ===\n" + chapter_text
+                break
+
+    # --- STRATEGY 3: Keyword search (e.g., "scope", "cost", "procurement") ---
+    if not targeted_content:
+        keywords = [w for w in msg.split() if len(w) > 3 and w not in ["study", "explain", "chapter", "please", "teach"]]
+        for filename, content in docs_dict.items():
+            for kw in keywords:
+                pos = content.lower().find(kw)
+                if pos != -1:
+                    # Grab a slice around where the keyword appears
+                    start = max(0, pos - 500)
+                    targeted_content += f"\n=== EXCERPT ON '{kw}' FROM {filename} ===\n" + content[start : start + 10000]
                     break
+            if len(targeted_content) > 15000:
+                break
 
-    # 3. Fallback: If still nothing targeted, pull high-yield summaries from all slides
+    # --- STRATEGY 4: Default Fallback ---
     if not targeted_content:
         for filename, content in docs_dict.items():
-            if "chapter" in filename.lower():
-                targeted_content += f"\n=== SLIDE EXCERPT: {filename} ===\n" + content[:3000]
-
-    # 4. Supplement with small excerpts from the main textbooks (Hall / Otero)
-    for filename, content in docs_dict.items():
-        if any(book in filename.lower() for book in ["hall", "otero", "axelos"]):
-            targeted_content += f"\n=== TEXTBOOK REFERENCE: {filename} ===\n" + content[4000:10000]
+            targeted_content += f"\n=== {filename} ===\n" + content[:8000]
             break
 
     return targeted_content[:22000]
