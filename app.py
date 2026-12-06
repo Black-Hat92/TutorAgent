@@ -71,56 +71,61 @@ def get_relevant_content(docs_dict, user_message):
     targeted_content = ""
     msg = user_message.lower()
 
-    # 1. Extract requested chapter number (e.g. "chapter 2", "ch 4")
+    # 1. Extract requested chapter number (e.g. "chapter 1", "ch 4")
     match = re.search(r'\b(?:chapter|ch)\s*(\d+)\b', msg)
     requested_num = match.group(1) if match else None
 
-    # --- STRATEGY 1: Search for separate chapter files ---
+    # --- STRATEGY 1: Separate Slide/Chapter files ---
     if requested_num:
         for filename, content in docs_dict.items():
             fname_clean = filename.lower().replace("_", " ").replace("-", " ")
             if re.search(rf'\b(?:chapter|ch)\s*0*{requested_num}\b', fname_clean):
-                targeted_content += f"\n=== FROM FILE: {filename} ===\n" + content[:14000]
+                targeted_content += f"\n=== FROM FILE: {filename} ===\n" + content[:16000]
 
-    # --- STRATEGY 2: If inside a single large textbook (like Schwalbe) ---
+    # --- STRATEGY 2: Single Large Textbook (Schwalbe / Hall / Otero) ---
+    # Lock onto where "Chapter X" meets "LEARNING OBJECTIVES" (The TRUE Start)
     if requested_num and not targeted_content:
         for filename, content in docs_dict.items():
-            # Look for chapter headings inside the text (e.g. "Chapter 2", "Chapter Two")
-            # We search for the pattern "Chapter 2" surrounded by line breaks or spaces
-            pattern = rf'(?i)(?:chapter\s+{requested_num}\b[:\s\-–—]+[^\n]+)'
-            matches = list(re.finditer(pattern, content))
+            # Search for Chapter X followed immediately by Learning Objectives/Outcomes
+            lo_pattern = rf'(?i)chapter\s+{requested_num}\b[\s\S]{{0,600}}learning\s+objectives'
+            lo_match = re.search(lo_pattern, content)
             
-            if matches:
-                # Pick the match that appears after page 20 (skips Table of Contents)
-                chosen_match = matches[-1] if len(matches) > 1 else matches[0]
-                start_pos = chosen_match.start()
-                
-                # Grab 15,000 characters from where that chapter begins!
-                chapter_text = content[start_pos : start_pos + 16000]
-                targeted_content += f"\n=== CHAPTER {requested_num} FROM {filename} ===\n" + chapter_text
+            if lo_match:
+                start_pos = lo_match.start()
+                # Grab 22,000 characters from the exact start of the chapter
+                chapter_text = content[start_pos : start_pos + 22000]
+                targeted_content = f"\n=== CHAPTER {requested_num} (START & OBJECTIVES) FROM {filename} ===\n" + chapter_text
                 break
+                
+            # Fallback: Look for the first major heading of Chapter X after page 15
+            if not targeted_content:
+                title_pattern = rf'(?i)chapter\s+{requested_num}\b[:\s\-–—]+[^\n]+'
+                for m in re.finditer(title_pattern, content):
+                    # Skip table of contents (usually first 10,000 chars)
+                    if m.start() > 10000:
+                        targeted_content = f"\n=== CHAPTER {requested_num} FROM {filename} ===\n" + content[m.start() : m.start() + 20000]
+                        break
 
-    # --- STRATEGY 3: Keyword search (e.g., "scope", "cost", "procurement") ---
+    # --- STRATEGY 3: Topic / Keyword Fallback ---
     if not targeted_content:
         keywords = [w for w in msg.split() if len(w) > 3 and w not in ["study", "explain", "chapter", "please", "teach"]]
         for filename, content in docs_dict.items():
             for kw in keywords:
                 pos = content.lower().find(kw)
-                if pos != -1:
-                    # Grab a slice around where the keyword appears
-                    start = max(0, pos - 500)
-                    targeted_content += f"\n=== EXCERPT ON '{kw}' FROM {filename} ===\n" + content[start : start + 10000]
+                if pos != -1 and pos > 10000:
+                    start = max(0, pos - 200)
+                    targeted_content += f"\n=== TOPIC '{kw}' FROM {filename} ===\n" + content[start : start + 12000]
                     break
-            if len(targeted_content) > 15000:
+            if len(targeted_content) > 10000:
                 break
 
-    # --- STRATEGY 4: Default Fallback ---
+    # Default fallback
     if not targeted_content:
         for filename, content in docs_dict.items():
-            targeted_content += f"\n=== {filename} ===\n" + content[:8000]
+            targeted_content += content[:12000]
             break
 
-    return targeted_content[:22000]
+    return targeted_content[:24000]
 
 def get_memory_file(subject):
     return f"memory_{subject.lower().replace(' ', '_')}.json"
@@ -448,32 +453,33 @@ if user_input:
 
             STUDENT MESSAGE: "{user_input}"
 
-            =======================================
-            TEACHING RULES:
-            =======================================
-            1. TEACH THOROUGHLY:
-               - Explain the mechanisms, terms, and definitions completely from the notes.
-            2. REAL-WORLD GHANAIAN SCENARIO:
-               - Ground the concept in everyday Ghanaian life (MoMo, trotros, chop bar, dumsor, Makola trade).
-            3. CRUCIAL CHALLENGE TAG:
-               - At the very end of your response, write the challenge question using this EXACT format on its own line:
-               [CHALLENGE: Concept Name | Your scenario question here]
+            ==================================================
+            MANDATORY LEARNING OBJECTIVES PROTOCOL:
+            ==================================================
+            1. START WITH THE LEARNING OBJECTIVES:
+               - Locate the "LEARNING OBJECTIVES" block at the start of the chapter text.
+               - In your response, explicitly list the 4 to 5 Learning Objectives so the student sees the roadmap.
 
-            Structure your reply cleanly:
-            ### Detailed Concept Breakdown
-            (Deep, step-by-step teaching)
+            2. TEACH IN SEQUENTIAL ORDER (START AT OBJECTIVE 1):
+               - Begin teaching Objective 1 thoroughly:
+                 * (e.g. For Chapter 1: Define what a Project is, explain the Triple Constraint [Scope, Time, Cost], and why IT projects need project management).
+               - DO NOT jump ahead to end-of-chapter quiz questions, summaries, or random case study tables!
 
-            ### 🔗 The Chapter Connection
-            (How this links to earlier foundations)
+            3. REAL-WORLD GHANAIAN SCENARIO:
+               - Ground Objective 1 in everyday Ghanaian life (e.g., building a house in Accra, launching a MoMo feature, organizing an event).
 
-            ### 🇬🇭 Real-Life Scenario
-            (Intuitive Ghanaian example)
+            4. STRUCTURE YOUR LESSON INTO THESE 4 CLEAN PARTS:
+               ### Chapter Learning Objectives
+               (Bullet list of the 4-5 core outcomes from the book)
 
-            [CHALLENGE: Concept Name | Your scenario question here]
+               ### Detailed Teaching: Objective 1
+               (Deep, clear breakdown of the first foundational concept, terms, and constraints)
 
-            FORMATTING RULE:
-            - Output in clean, pure standard Markdown ONLY.
-            - NEVER use HTML tags (NO <li>, <br>, <b>, <ul>, <p>). Use standard Markdown asterisks and line breaks instead.
+               ### 🇬🇭 Real-Life Scenario
+               (Relatable Ghanaian analogy illustrating this exact objective)
+
+               ### Quick Application Challenge
+               [CHALLENGE: Concept Name | Your scenario question testing Objective 1]
             """
 
             raw_reply = ask_ai(combined_prompt, selected_model)
