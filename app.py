@@ -218,7 +218,7 @@ def clean_text_for_speech(text):
     return full_speech
 
 def text_to_speech(text):
-    spoken_text = clean_text_for_speech(text)[:1000]
+    spoken_text = clean_text_for_speech(text)[:450000]
     if eleven_client and ELEVENLABS_API_KEY:
         try:
             audio_generator = eleven_client.text_to_speech.convert(
