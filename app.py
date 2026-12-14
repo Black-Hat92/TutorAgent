@@ -357,8 +357,13 @@ def teach_objective(chapter_name, notes_text, obj_num):
     3. GHANAIAN REAL-LIFE WALKTHROUGH:
        - Dedicate a detailed section applying this exact objective to a concrete Ghanaian company or real-world situation (MTN Ghana, Melcom, MoMo fintech, etc.).
 
-    4. FORMATTING:
-       - Pure Markdown ONLY. NEVER use HTML tags (<br>, <li>, <b>).
+    4. FORMATTING RULE (STRICT):
+    - NEVER use Markdown tables (DO NOT use '|' pipes to draw tables). Tables shift columns and are hard to read.
+    - Instead, give EVERY concept or strategy its own clean Heading (###), followed by bold labeled sections:
+      * **What it means:** ...
+      * **Guidelines / When it applies:** (use clean bullet points)
+      * **🇬🇭 Ghanaian Example:** ...
+    - Pure Markdown ONLY. NEVER use HTML tags (<br>, <li>, <b>).
        - If Objective {obj_num} doesn't exist, say: "🎉 We have covered ALL Learning Objectives for this chapter! Click 'Finish Chapter & Take Exam' below to test your mastery."
     """
     return clean_html_tags(ask_ai(deep_prompt, selected_model))
