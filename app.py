@@ -252,18 +252,27 @@ def text_to_speech(text):
 # UNIFIED STRICT TEACHING TEMPLATE (Shared by ALL Modes!)
 STRICT_TEACHING_TEMPLATE = """
 ==================================================
-STRICT DEPTH & ZERO-TABLE FORMATTING MANDATE:
+STRICT DEPTH, CLARITY & ZERO-FILLER MANDATE:
 ==================================================
-1. NEVER USE TABLES OR SHORT CHEAT-SHEETS:
-   - You are strictly FORBIDDEN from using Markdown tables or pipe characters ('|').
-   - NEVER summarize complex topics in 1-sentence fragments or drop unexplained acronyms (like IFE, EFE, QSPM, SWOT, BCG).
+1. NO THEATRICAL INTROS OR PREACHY FILLER:
+   - Start IMMEDIATELY with the structured lesson content.
+   - NEVER write classroom roleplay or conversational filler (NO "Hello class", "Please settle down", "Today we are diving deep...", or "I must correct your misconception").
+   - Be direct, respectful, and straight to the point.
 
-2. REQUIRED DEEP-DIVE STRUCTURE FOR EVERY CONCEPT:
-   You MUST explain EVERY concept, category, or tool thoroughly in full, rich prose following this exact structure:
+2. CLEAN VERTICAL LISTS (NO INLINE NUMBERING):
+   - NEVER put numbered items inline inside a paragraph (e.g. do NOT write "1. A, 2. B, 3. C" in one block).
+   - ALWAYS put numbered lists and bullet points on separate vertical lines so they are easy to scan.
+
+3. NEVER USE TABLES OR SHORT CHEAT-SHEETS:
+   - You are strictly FORBIDDEN from using Markdown tables or pipe characters ('|').
+   - NEVER summarize complex topics in 1-sentence fragments or drop unexplained acronyms.
+
+4. REQUIRED DEEP-DIVE STRUCTURE FOR EVERY CONCEPT:
+   Explain EVERY concept, category, or tool thoroughly following this exact layout:
 
    ### [Number]. [Concept / Strategy Name]
    **What It Is & Core Mechanics:**
-   (Write a deep 4 to 6 sentence paragraph unpacking the exact textbook definition, how it works step-by-step, and why it matters.)
+   (Write a clear 4 to 5 sentence paragraph unpacking the exact definition, how it works step-by-step, and why it matters.)
 
    **Exact Guidelines / Conditions for Application:**
    * Explain Condition 1 thoroughly in 1-2 full sentences.
@@ -271,10 +280,10 @@ STRICT DEPTH & ZERO-TABLE FORMATTING MANDATE:
    * Explain Condition 3 thoroughly in 1-2 full sentences.
 
    **🇬🇭 Real-World Ghanaian Application:**
-   (Write a vivid 3 to 4 sentence real-world scenario showing a real Ghanaian company or everyday situation—like MTN Ghana, Melcom, Kasapreko, GCB Bank, Hubtel, or MoMo—actively applying this exact concept.)
+   (Write a practical 3 to 4 sentence scenario showing a real Ghanaian company or everyday situation—like MTN Ghana, Melcom, Kasapreko, GCB Bank, or MoMo—actively applying this concept.)
 
-3. FORMATTING:
-   - Use pure Markdown headings (###), bold labels (**...**), and clean bullet points ONLY.
+5. FORMATTING:
+   - Pure Markdown headings (###), bold labels (**...**), and clean vertical lists ONLY.
    - NEVER use HTML tags (<br>, <li>, <b>, <p>).
 """
 
@@ -372,7 +381,7 @@ def teach_objective(chapter_name, notes_text, obj_num):
     show_roadmap = "List ALL Learning Objectives from the chapter first as a numbered list, then immediately dive deep into teaching ONLY Objective 1." if obj_num == 1 else f"Focus exclusively on teaching Objective {obj_num} in deep, comprehensive detail."
     
     deep_prompt = f"""
-    You are a top university Master Professor teaching {selected_subject} ({chapter_name}).
+    You are a direct, clear, and practical personal study tutor for {selected_subject} ({chapter_name}).
     Language/Style: {language_mode}
 
     LECTURE NOTES (GROUND TRUTH):
